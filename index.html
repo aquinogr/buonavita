@@ -31,6 +31,7 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
 h1 { font-size: 20px; margin: 0; letter-spacing: .2px; }
 #top .menu { display: none; position: absolute; top: 9px; right: 10px; font: inherit; font-size: 13px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: rgba(255,255,255,.08); color: var(--text); cursor: pointer; }
 .sub { color: var(--muted); font-size: 13px; margin: 4px 0 12px; line-height: 1.4; }
+.sub a { color: var(--accent); }
 .seg { display: flex; background: rgba(255,255,255,.06); border: 1px solid var(--line); border-radius: 10px; padding: 3px; gap: 3px; }
 .seg input { position: absolute; opacity: 0; pointer-events: none; }
 .seg label { flex: 1; text-align: center; font-size: 13px; padding: 8px 6px; border-radius: 8px; cursor: pointer; color: var(--muted); user-select: none; }
@@ -73,6 +74,26 @@ body.m-existente [data-modelo=existente], body.m-proposta [data-modelo=proposta]
 #lightbox img { max-width: 100%; max-height: calc(100vh - 90px); border-radius: 10px; box-shadow: 0 10px 40px rgba(0,0,0,.5); }
 #lightbox p { margin: 0; color: #ddd; font-size: 13px; text-align: center; max-width: 900px; }
 #lightbox .close { position: absolute; top: 12px; right: 18px; color: #fff; font-size: 30px; }
+/* simulação do sol (aba Estudo solar) */
+.btnSol { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 6; padding: 12px 20px; border-radius: 999px; border: 0; background: var(--accent); color: var(--accent-ink); font: inherit; font-size: 15px; font-weight: 650; cursor: pointer; box-shadow: 0 8px 24px rgba(0,0,0,.3); white-space: nowrap; }
+.btnSol:hover { filter: brightness(1.07); }
+.btnSol:disabled { opacity: .55; cursor: progress; }
+#hudSol { top: 16px; left: 16px; width: min(320px, calc(100vw - 32px)); padding: 12px 14px; font-size: 13px; z-index: 6; }
+#hudSol[hidden] { display: none; }
+.sol-dia { color: var(--muted); font-size: 12.5px; }
+.sol-hora { font-size: 32px; font-weight: 700; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.sol-pos { color: var(--muted); margin-bottom: 6px; }
+.sol-barra { display: grid; grid-template-columns: 1fr 70px 38px; align-items: center; gap: 8px; margin-top: 4px; }
+.sol-barra i { height: 8px; background: rgba(255,255,255,.18); border-radius: 4px; overflow: hidden; }
+.sol-barra b { display: block; height: 100%; width: 0; background: #ffb347; border-radius: 4px; }
+.sol-barra em { font-style: normal; text-align: right; font-variant-numeric: tabular-nums; }
+.sol-leg { color: var(--muted); font-size: 11.5px; margin-top: 6px; }
+.sol-fim { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); line-height: 1.45; }
+.sol-fim a { color: var(--accent); }
+.sol-x { position: absolute; top: 6px; right: 8px; background: none; border: 0; color: var(--muted); font-size: 22px; line-height: 1; cursor: pointer; padding: 2px 6px; }
+.sol-x[hidden] { display: none; }
+body.sol-rodando #top, body.sol-rodando .nav, body.sol-rodando #help, body.sol-rodando #info { display: none !important; }
+body.embed #top, body.embed .nav, body.embed #foot { display: none !important; }
 #foot { position: fixed; right: 16px; bottom: 12px; font-size: 11px; color: rgba(255,255,255,.85); text-shadow: 0 1px 3px rgba(0,0,0,.6); }
 #foot a { color: inherit; }
 @media (max-width: 640px) {
@@ -83,6 +104,10 @@ body.m-existente [data-modelo=existente], body.m-proposta [data-modelo=proposta]
   #top.recolhido select { margin-top: 8px; }
   #help, #info { top: auto; bottom: 10px; right: 10px; left: 10px; width: auto; max-height: 60vh; }
   #foot { display: none; }
+  .btnSol { left: 10px; right: 10px; transform: none; bottom: 12px; font-size: 14px; padding: 12px 10px; white-space: normal; }
+  body.m-estudo .nav { bottom: 72px; }
+  #hudSol { top: 10px; left: 10px; width: calc(100vw - 20px); padding: 10px 12px; }
+  .sol-hora { font-size: 26px; }
 }
 </style>
 </head>
@@ -97,7 +122,7 @@ body.m-existente [data-modelo=existente], body.m-proposta [data-modelo=proposta]
   <p class="sub" data-modelo="proposta3">Opção 3 (concreto armado): 1º andar só nos fundos, com suíte master grande, escritório, lavabo e terraço sobre a cozinha; a sala mantém o pé-direito duplo.</p>
   <p class="sub" data-modelo="proposta4">Opção 4 (concreto com laje alveolar): 1º andar sobre o bloco da direita inteiro, com suíte master nos fundos, sala íntima e Suíte 2 de frente; placas pré-moldadas, sem escora sobre a laje atual.</p>
   <p class="sub" data-modelo="proposta5">Opção 5 (Light Steel Framing): 1º andar nos fundos e sobre a gourmet, com suíte master, estar íntimo e Suíte 2; a opção mais leve, e a sala mantém o pé-direito duplo.</p>
-  <p class="sub" data-modelo="estudo">Estudo solar: a casa atual com as placas solares e o sobrado que está sendo construído no lote de trás, para avaliar a sombra nas placas.</p>
+  <p class="sub" data-modelo="estudo">Estudo solar: a casa atual com as placas solares e o sobrado que está sendo construído no lote de trás, para avaliar a sombra nas placas. <a href="estudo-solar.html">Ver o estudo de caso</a>.</p>
   <p class="sub" data-modelo="proposta2">Opção 2: saem os dois quartos da piscina (estar integrado e varanda coberta); em cima, suíte master com terraço, outra suíte e dois quartos.</p>
   <nav class="tabs" aria-label="Versão do projeto"><a id="tabE" href="./">Casa atual</a><a id="tabP" href="./?modelo=proposta">Opção 1</a><a id="tabP2" href="./?modelo=proposta2">Opção 2</a><a id="tabP3" href="./?modelo=proposta3">Opção 3</a><a id="tabP4" href="./?modelo=proposta4">Opção 4</a><a id="tabP5" href="./?modelo=proposta5">Opção 5</a><a id="tabS" href="./?modelo=estudo">Estudo solar</a></nav>
   <div class="seg" role="radiogroup" aria-label="Modo de visualização">
@@ -114,7 +139,6 @@ body.m-existente [data-modelo=existente], body.m-proposta [data-modelo=proposta]
   <div class="row" data-modelo="proposta3"><a class="btn" href="projeto3.html">Plantas, corte e estrutura</a><a class="btn" href="projeto3.html#comparacao">Comparar opções</a></div>
   <div class="row" data-modelo="proposta4"><a class="btn" href="projeto4.html">Plantas, corte e estrutura</a><a class="btn" href="projeto4.html#comparacao">Comparar opções</a></div>
   <div class="row" data-modelo="proposta5"><a class="btn" href="projeto5.html">Plantas, corte e estrutura</a><a class="btn" href="projeto5.html#comparacao">Comparar opções</a></div>
-  <div class="row" data-modelo="estudo"><a class="btn" href="estudo-solar.html">Sombra nas placas: estudo de caso</a></div>
   <div class="row" data-modelo="proposta2"><a class="btn" href="projeto2.html">Plantas, corte e fachada</a><a class="btn" href="projeto2.html#comparacao">Comparar opções</a></div>
 </div>
 
@@ -302,6 +326,8 @@ body.m-existente [data-modelo=existente], body.m-proposta [data-modelo=proposta]
   <div id="progressLabel">Carregando…</div>
 </div>
 <div class="nav" aria-label="Setas de navegação"><button type="button" data-simulated-key="UP" aria-label="Andar para frente">▲</button><button type="button" data-simulated-key="LEFT" aria-label="Virar à esquerda">◀</button><button type="button" data-simulated-key="DOWN" aria-label="Andar para trás">▼</button><button type="button" data-simulated-key="RIGHT" aria-label="Virar à direita">▶</button></div>
+<button id="btnSol" class="btnSol" data-modelo="estudo" type="button">☀ Simular efeito do sol nas placas solares</button>
+<div id="hudSol" class="panel" hidden aria-live="polite"></div>
 <div id="foot"><a id="dl" href="buonavita-existente.sh3d" download>Baixar .sh3d</a> · Sweet Home 3D JS Viewer (GPL)</div>
 
 <script>
@@ -313,6 +339,7 @@ body.m-existente [data-modelo=existente], body.m-proposta [data-modelo=proposta]
   document.body.classList.add(estudo ? 'm-estudo' : prop5 ? 'm-proposta5' : prop4 ? 'm-proposta4' : prop3 ? 'm-proposta3' : prop2 ? 'm-proposta2' : prop ? 'm-proposta' : 'm-existente');
   document.getElementById(estudo ? 'tabS' : prop5 ? 'tabP5' : prop4 ? 'tabP4' : prop3 ? 'tabP3' : prop2 ? 'tabP2' : prop ? 'tabP' : 'tabE').setAttribute('aria-current', 'page');
   document.getElementById('dl').href = file;
+  if (estudo && q.get('embed') != null) document.body.classList.add('embed');
   var cams = estudo
     ? ['Como na foto do drone (fundos)', 'Placas e o sobrado do lote 21', 'Vista aérea dos fundos', 'Sobrado visto do deck', 'Lote 21 — vista aérea (telhado)', 'Lote 21 — fachada da Rua 11', 'Lote 21 — piscina e deck', 'Perspectiva da rua', 'Fachada', 'Piscina e deck']
     : prop5
@@ -422,6 +449,7 @@ body.m-existente [data-modelo=existente], body.m-proposta [data-modelo=proposta]
   // para os lados anda de lado. Vale na visita virtual e na vista aérea (nesta, o ponto em volta do qual ela gira anda junto).
   // Os eventos são capturados antes do visualizador, para o botão direito não girar a vista.
   window.casa3d = preview;
+  if (estudo) { var sc = document.createElement('script'); sc.src = 'estudo-solar/sol3d.js'; document.body.appendChild(sc); }
   var canvas = document.getElementById('viewerCanvas'), drag = null;
   canvas.addEventListener('contextmenu', function (e) { e.preventDefault(); });
   // O visualizador usa eventos de ponteiro (pointerdown/pointermove) e bloqueia os de mouse: o botão direito é

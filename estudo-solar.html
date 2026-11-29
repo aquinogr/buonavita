@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sombra nas placas solares — Casa Buona Vita</title>
-<meta name="description" content="Estudo de caso: quanto o sobrado em construção no lote de trás vai sombrear as placas solares da casa, com simulação 3D do sol, gráficos e recomendação.">
+<meta name="description" content="Estudo de caso: quanto o sobrado em construção no lote de trás vai sombrear as placas solares da casa, com simulação do sol no modelo 3D, gráficos e recomendação.">
 <style>
   :root {
     color-scheme: light;
@@ -37,21 +37,13 @@
   .tile .n { font-size: 30px; font-weight: 700; line-height: 1.1; }
   .tile .l { color: var(--muted); font-size: 14px; }
   .note { background: var(--warn-bg); color: var(--warn); border-radius: 10px; padding: 10px 14px; font-size: 14px; }
-  /* simulação 3D */
-  .sim { position: relative; background: #a9cce8; border-radius: 14px; overflow: hidden; border: 1px solid var(--line); }
-  #cena { display: block; width: 100%; height: min(62vh, 520px); touch-action: none; }
-  .hud { position: absolute; top: 10px; left: 10px; background: rgba(20,20,20,.72); color: #fff; border-radius: 10px; padding: 8px 12px; font-size: 13px; min-width: 210px; }
-  .hud .hora { font-size: 26px; font-weight: 700; }
-  .barra { display: flex; align-items: center; gap: 6px; margin-top: 3px; }
-  .barra span:first-child { width: 18px; font-weight: 700; }
-  .barra i { flex: 1; height: 8px; background: rgba(255,255,255,.25); border-radius: 4px; overflow: hidden; }
-  .barra i b { display: block; height: 100%; background: #ffb347; }
-  .barra em { width: 42px; text-align: right; font-style: normal; }
-  .ctl { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; margin: 10px 0 0; }
-  .ctl button, .ctl select { font: inherit; font-size: 15px; padding: 7px 12px; border-radius: 9px; border: 1px solid var(--line); background: var(--paper); color: var(--text); cursor: pointer; }
-  .ctl button.on { background: var(--accent); color: #fff; border-color: var(--accent); }
-  .ctl input[type=range] { flex: 1; min-width: 200px; accent-color: var(--accent); }
-  .ctl label { display: flex; gap: 6px; align-items: center; font-size: 15px; }
+  /* simulação 3D (no modelo do Sweet Home 3D, dentro de um quadro) */
+  .sim { position: relative; background: #1d1c1a; border-radius: 14px; overflow: hidden; border: 1px solid var(--line); aspect-ratio: 16 / 9; max-height: 78vh; width: 100%; }
+  .sim img, .sim iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: block; object-fit: cover; }
+  .sim iframe[hidden], .sim img[hidden], .simBtn[hidden] { display: none; }
+  .simBtn { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); padding: 12px 20px; border-radius: 999px; border: 0; background: var(--accent); color: #fff; font: inherit; font-size: 15px; font-weight: 650; cursor: pointer; box-shadow: 0 8px 24px rgba(0,0,0,.35); white-space: nowrap; }
+  .simBtn:hover { filter: brightness(1.07); }
+  @media (max-width: 640px) { .sim { aspect-ratio: 3 / 4; } .simBtn { left: 10px; right: 10px; transform: none; white-space: normal; font-size: 14px; } }
   .leg-sim { font-size: 13px; color: var(--muted); margin-top: 6px; }
   /* gráficos */
   .graf { width: 100%; height: auto; display: block; }
@@ -71,15 +63,7 @@
   ul.limpa li { margin: 4px 0; }
   .duas { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
   footer { color: var(--muted); font-size: 13px; margin-top: 40px; }
-  body.modo-video { background: #000; }
-  body.modo-video .wrap > *:not(.sim), body.modo-video #dica { display: none !important; }
-  body.modo-video .wrap { max-width: none; padding: 0; }
-  body.modo-video .sim { border: 0; border-radius: 0; }
-  body.modo-video #cena { height: 100vh; }
-  body.modo-video .hud { font-size: 16px; min-width: 260px; }
-  body.modo-video .hud .hora { font-size: 34px; }
 </style>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head>
 <body>
 <div class="wrap">
@@ -97,29 +81,13 @@
 <div class="tiles" id="tiles"></div>
 
 <h2>Simulação do sol</h2>
-<p>O sol de Petrolina percorre o dia sobre a casa e o sobrado. As barras mostram quanto de cada grupo de placas está na sombra. Arraste para girar a vista; use a rodinha ou dois dedos para aproximar.</p>
-<div class="sim">
-  <canvas id="cena" aria-label="Animação 3D do sol sobre a casa, o sobrado e as placas solares"></canvas>
-  <div class="hud" aria-live="polite">
-    <div class="hora" id="hud-hora">--:--</div>
-    <div id="hud-sol">Sol: --</div>
-    <div class="barra"><span>A</span><i><b id="bA"></b></i><em id="pA">0%</em></div>
-    <div class="barra"><span>B</span><i><b id="bB"></b></i><em id="pB">0%</em></div>
-    <div class="barra"><span>C</span><i><b id="bC"></b></i><em id="pC">0%</em></div>
-  </div>
+<p>O sol de 21 de dezembro (a época de mais sombra no grupo A) percorre o dia sobre o modelo 3D da casa e do sobrado, com as sombras de verdade e a câmera passeando pelas placas. As barras mostram quanto de cada grupo está na sombra a cada hora.</p>
+<div class="sim" id="sim">
+  <img id="simCapa" src="estudo-solar/simulacao-capa.jpg" width="1280" height="720" alt="Modelo 3D da casa às 16h de 21/12: a sombra do sobrado cobre quase todo o grupo A">
+  <iframe id="simQuadro" title="Simulação do sol no modelo 3D da casa" allow="fullscreen" hidden></iframe>
+  <button id="simBtn" class="simBtn" type="button">☀ Simular efeito do sol nas placas solares</button>
 </div>
-<div class="ctl">
-  <button id="play" class="on">❚❚ Pausar</button>
-  <select id="dia" aria-label="Dia da simulação">
-    <option value="2026-11-27">27/11 — dia das fotos do drone</option>
-    <option value="2026-12-21">21/12 — início do verão (sol mais ao sul)</option>
-    <option value="2027-03-20">20/03 — equinócio</option>
-    <option value="2027-06-21">21/06 — início do inverno (sol mais ao norte)</option>
-  </select>
-  <input id="hora" type="range" min="330" max="1110" step="5" value="900" aria-label="Hora do dia">
-  <label><input id="tras" type="checkbox" checked> Com o sobrado de trás</label>
-</div>
-<p class="leg-sim">Modelo simplificado para a sombra (volumes). Grupos: <b>A</b> = 6 placas junto ao muro dos fundos, <b>B</b> = 12 placas no meio, <b>C</b> = 8 placas sobre a sala. A seta vermelha aponta o norte. <a href="estudo-solar/simulacao-27nov.webm" download>Baixar vídeo do dia 27/11</a>.</p>
+<p class="leg-sim">A simulação roda no próprio modelo do Sweet Home 3D (aba Estudo solar), com o sol calculado para Petrolina e as sombras projetadas pela casa e pelo sobrado. Grupos: <b>A</b> = 6 placas junto ao muro dos fundos, <b>B</b> = 12 placas no meio, <b>C</b> = 8 placas sobre a sala. <a href="estudo-solar/simulacao-sol-21dez.webm" download>Baixar o vídeo da simulação</a>.</p>
 
 <h2>Quando a sombra acontece</h2>
 <div class="duas">
@@ -150,7 +118,7 @@
 <ul class="limpa">
   <li><b>Direção do norte.</b> As ruas internas do condomínio correm a 150° (6,4 km de ruas no OpenStreetMap); o eixo frente–fundo dos lotes fica a 60°/240°. A planta de situação do lote de trás indica o mesmo (≈ 63°). E as fotos do drone de 27/11, às 15h20, conferem: o sol estava a 250,7° e 33,5° de altura, e as sombras da foto correm do sobrado para a casa.</li>
   <li><b>O sobrado.</b> Modelado no Sweet Home 3D a partir do projeto arquitetônico do lote de trás: paredes tiradas dos vetores da planta (escala 1:75), alturas das cotas das fachadas. Térreo dos fundos até +4,3 m, pavimento superior recuado 1,5 m do muro, platibanda a +8,0 m, beiral da frente a +8,25 m e volume das caixas-d'água a +9,2 m (alturas acima da rua). A prancha de cortes não foi fornecida.</li>
-  <li><b>As placas.</b> 26 placas Hanersun (7 de 610 W e 19 de 585 W, 15,4 kWp) com microinversores Deye, que têm uma entrada por placa: a sombra em uma placa não derruba as outras. O arranjo (6 + 12 + 8) foi contado na foto de drone vista de cima e posicionado com a piscina, o deck, a torre das caixas-d'água e o volume da sala como referência. Os apoios e as inclinações seguem a instalação: no grupo A, a fileira fica nivelada sobre duas vigas, uma rente ao muro dos fundos e outra sobre a parede da frente da torre da caixa-d'água, deitadas no topo da torre; no grupo B, as vigas vão da platibanda do deck, onde ficam mais altas, até a do lado do lote 23, com cerca de 5° de inclinação; no grupo C, as placas ficam planas, sobre duas vigas por fileira coladas na laje da sala. As alturas vêm do projeto da casa (laje +3,99 m, platibanda +4,49 m, torre +5,40 m, laje da sala +5,89 m).</li>
+  <li><b>As placas.</b> 26 placas Hanersun (7 de 610 W e 19 de 585 W, 15,4 kWp) com microinversores Deye, que têm uma entrada por placa: a sombra em uma placa não derruba as outras. O arranjo (6 + 12 + 8) foi contado na foto de drone vista de cima e posicionado com a piscina, o deck, a torre das caixas-d'água e o volume da sala como referência. Os apoios e as inclinações seguem a instalação: no grupo A, a fileira fica nivelada sobre duas vigas, uma rente ao muro dos fundos e outra sobre a parede da frente da torre da caixa-d'água, deitadas no topo da torre; no grupo B, as vigas vão da platibanda do deck, onde ficam mais altas, até a do lado do lote 23, com cerca de 5° de inclinação; no grupo C, as placas ficam planas, sobre duas vigas por fileira coladas na laje da sala. As alturas vêm do projeto da casa (laje +3,99 m, platibanda +4,49 m, torre +5,40 m, laje da sala +5,89 m, num nível só, sem platibanda e com um vão aberto do lado do gramado).</li>
   <li><b>O sol.</b> Ano típico de Petrolina, hora a hora (PVGIS-SARAH3, Comissão Europeia): 2.178 kWh/m² por ano. Em cada hora, o cálculo traça o raio de sol até vários pontos de cada grupo e testa se ele bate no sobrado ou na própria casa; a parcela difusa considera quanto do céu cada ponto enxerga.</li>
   <li><b>Calibração.</b> O PVGIS prevê 1.660 kWh por kWp por ano para placas a 10° em Petrolina. Cada placa é calculada na sua inclinação real e comparada a esse plano de 10° sem sombra; por isso as placas planas rendem um pouco menos, mesmo sem o sobrado. A geração real de 2026 ficou entre 91% e 115% desse perfil, mês a mês, o que confirma os dados de sol.</li>
 </ul>
@@ -162,9 +130,6 @@
 <div id="dica" role="tooltip"></div>
 
 <script type="module">
-import * as THREE from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-
 const D = await (await fetch('estudo-solar/dados.json')).json();
 const G = D.geometria, GR = D.grupos, MES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 const fmt = (v, c = 0) => v.toLocaleString('pt-BR', { minimumFractionDigits: c, maximumFractionDigits: c });
@@ -247,123 +212,12 @@ document.getElementById('fx-alto').textContent = fmt(A.faixa_sobrado['0.5'].perd
     M.map(m => `<tr><td>${m.mes.slice(5)}/${m.mes.slice(0, 4)}</td><td>${fmt(m.gerado_kwh)}</td><td>${fmt(m.prognostico_kwh)}</td><td>${fmt(100 * m.gerado_kwh / m.prognostico_kwh)}%</td></tr>`).join('');
 })();
 
-// ---------- sol (mesmo algoritmo da simulação) ----------
-const LAT = G.local.latitude, LON = G.local.longitude, AZY = G.orientacao.azimute_eixo_y_graus * Math.PI / 180;
-const EY = [Math.sin(AZY), Math.cos(AZY)], EX = [Math.sin(AZY - Math.PI / 2), Math.cos(AZY - Math.PI / 2)];
-function sol(utc) {
-  const n = (utc - Date.UTC(2000, 0, 1, 12)) / 86400000, r = Math.PI / 180;
-  const Lm = ((280.46 + 0.9856474 * n) % 360) * r, g = ((357.528 + 0.9856003 * n) % 360) * r;
-  const lam = Lm + 1.915 * r * Math.sin(g) + 0.02 * r * Math.sin(2 * g), eps = (23.439 - 4e-7 * n) * r;
-  const ra = Math.atan2(Math.cos(eps) * Math.sin(lam), Math.cos(lam)), dec = Math.asin(Math.sin(eps) * Math.sin(lam));
-  const gmst = ((18.697374558 + 24.06570982441908 * n) % 24 + 24) % 24, ha = (gmst * 15 + LON) * r - ra, la = LAT * r;
-  const el = Math.asin(Math.sin(la) * Math.sin(dec) + Math.cos(la) * Math.cos(dec) * Math.cos(ha));
-  const az = Math.atan2(-Math.sin(ha), Math.tan(dec) * Math.cos(la) - Math.sin(la) * Math.cos(ha));
-  return { az: ((az / r) % 360 + 360) % 360, el: el / r };
-}
-function dirModelo(az, el) { // direção do sol no referencial do modelo (x, y, z para cima)
-  const a = az * Math.PI / 180, e = el * Math.PI / 180, en = [Math.sin(a) * Math.cos(e), Math.cos(a) * Math.cos(e)];
-  return [en[0] * EX[0] + en[1] * EX[1], en[0] * EY[0] + en[1] * EY[1], Math.sin(e)];
-}
-const caixa = o => [[o.x[0] / 100, o.y[0] / 100, o.z[0]], [o.x[1] / 100, o.y[1] / 100, o.z[1]]];
-const PROPRIA = G.obstaculos_casa_propria.map(caixa), TRAS = G.obstaculos_casa_de_tras.map(caixa);
-function bloqueado(p, d, cx) {
-  for (const [lo, hi] of cx) {
-    let tmin = -Infinity, tmax = Infinity;
-    for (let k = 0; k < 3; k++) {
-      const inv = 1 / (Math.abs(d[k]) < 1e-12 ? 1e-12 : d[k]);
-      const t1 = (lo[k] - p[k]) * inv, t2 = (hi[k] - p[k]) * inv;
-      tmin = Math.max(tmin, Math.min(t1, t2)); tmax = Math.min(tmax, Math.max(t1, t2));
-    }
-    if (tmax >= Math.max(tmin, 1e-3)) return true;
-  }
-  return false;
-}
-const DET = G.placas.detalhe, ESP = DET.espessura_placa;
-const pontos = gr => { const P = []; DET.paineis.filter(p => p.g === gr.id).forEach(p => { for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) { const f = (i + .5) / 3; P.push([(p.x[0] + f * (p.x[1] - p.x[0])) / 100, (p.y[0] + (j + .5) / 2 * (p.y[1] - p.y[0])) / 100, p.zb[0] + f * (p.zb[1] - p.zb[0]) + ESP + 0.01]); } }); return P; };
-const GRUPOS = G.placas.grupos.map(g => ({ id: g.id, g, P: pontos(g) }));
-
-// ---------- cena 3D (x do modelo → X; y do modelo → Z; altura → Y) ----------
-const cv = document.getElementById('cena');
-const R = new THREE.WebGLRenderer({ canvas: cv, antialias: true, preserveDrawingBuffer: true });
-R.setPixelRatio(Math.min(devicePixelRatio, 2)); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap;
-const cena = new THREE.Scene(); cena.background = new THREE.Color(0xa9cce8);
-const cam = new THREE.PerspectiveCamera(42, 1, 0.5, 400);
-cam.position.set(-7, 14, 21);
-const ctrl = new OrbitControls(cam, cv); ctrl.target.set(6, 4.5, 6); ctrl.enableDamping = true; ctrl.maxPolarAngle = 1.45;
-cena.add(new THREE.HemisphereLight(0xdfeeff, 0x6f8f4e, 0.55));
-const luz = new THREE.DirectionalLight(0xfff4e0, 2.2); luz.castShadow = true;
-luz.shadow.mapSize.set(2048, 2048); Object.assign(luz.shadow.camera, { left: -26, right: 26, top: 26, bottom: -26, near: 1, far: 120 }); luz.shadow.bias = -0.0004;
-cena.add(luz); cena.add(luz.target); luz.target.position.set(5, 0, 2);
-const chao = new THREE.Mesh(new THREE.PlaneGeometry(90, 90), new THREE.MeshLambertMaterial({ color: 0x7c9c5c }));
-chao.rotation.x = -Math.PI / 2; chao.position.set(5, 0, 0); chao.receiveShadow = true; cena.add(chao);
-function bloco(o, cor, grupo) {
-  const [lo, hi] = caixa(o);
-  const m = new THREE.Mesh(new THREE.BoxGeometry(hi[0] - lo[0], hi[2] - lo[2], hi[1] - lo[1]), new THREE.MeshLambertMaterial({ color: cor }));
-  m.position.set((lo[0] + hi[0]) / 2, (lo[2] + hi[2]) / 2, (lo[1] + hi[1]) / 2); m.castShadow = m.receiveShadow = true; (grupo || cena).add(m); return m;
-}
-G.obstaculos_casa_propria.forEach(o => bloco(o, 0xf2efe9));
-const grupoTras = new THREE.Group(); cena.add(grupoTras);
-G.obstaculos_casa_de_tras.forEach(o => bloco(o, 0xc9c4ba, grupoTras));
-// lotes e muro dos fundos
-bloco({ x: [0, 1000], y: [-4, 4], z: [0, 2.2] }, 0xe6e1d8);
-// placas e apoios, peça por peça (placas.detalhe): caixa com fundo inclinado em x (cai para o lado do lote 23, NNO)
-function inclinada(o, esp, mat) {
-  const L = (o.x[1] - o.x[0]) / 100, dz = o.zb[1] - o.zb[0], ang = Math.atan2(dz, L), comp = Math.hypot(L, dz);
-  const m = new THREE.Mesh(new THREE.BoxGeometry(comp, esp * Math.cos(ang), (o.y[1] - o.y[0]) / 100), mat);
-  m.position.set((o.x[0] + o.x[1]) / 200, (o.zb[0] + o.zb[1]) / 2 + esp / 2, (o.y[0] + o.y[1]) / 200);
-  m.rotation.z = ang; m.castShadow = m.receiveShadow = true; cena.add(m); return m;
-}
-const matPlaca = new THREE.MeshStandardMaterial({ color: 0x1b2a45, metalness: 0.3, roughness: 0.35 });
-const matApoio = new THREE.MeshLambertMaterial({ color: 0x8f98a2 });
-DET.paineis.filter(p => p.g !== 'A2').forEach(p => inclinada(p, ESP, matPlaca));
-DET.apoios.filter(a => a.g !== 'A2').forEach(a => inclinada(a, a.h, matApoio));
-// seta do norte
-const nN = [EX[1], EY[1]], seta = new THREE.ArrowHelper(new THREE.Vector3(nN[0], 0, nN[1]).normalize(), new THREE.Vector3(-4, 0.05, -6), 4, 0xd03030, 1, 0.6); cena.add(seta);
-const esfera = new THREE.Mesh(new THREE.SphereGeometry(1.1, 20, 14), new THREE.MeshBasicMaterial({ color: 0xffd86b })); cena.add(esfera);
-
-let precisa = true; // redesenha só quando algo muda (economiza bateria no celular)
-function redim() { const w = cv.clientWidth, h = cv.clientHeight; R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); precisa = true; }
-ctrl.addEventListener('change', () => { precisa = true; });
-addEventListener('resize', redim); redim();
-
-// ---------- tempo ----------
-const selDia = document.getElementById('dia'), rng = document.getElementById('hora'), chk = document.getElementById('tras'), btn = document.getElementById('play');
-const q = new URLSearchParams(location.search);
-if (q.get('dia')) selDia.value = q.get('dia');
-if (q.get('cam')) { const c = q.get('cam').split(',').map(Number); cam.position.set(c[0], c[1], c[2]); if (c.length > 5) ctrl.target.set(c[3], c[4], c[5]); ctrl.update(); }
-const VIDEO = q.get('video') != null;
-if (VIDEO) { document.body.classList.add('modo-video'); document.getElementById('hud-sol').insertAdjacentHTML('beforebegin', '<div>' + selDia.options[selDia.selectedIndex].text + '</div>'); }
-let tocando = q.get('pausa') == null, minuto = +rng.value;
-function atualiza() {
-  const [Y, Mo, Dd] = selDia.value.split('-').map(Number);
-  const utc = Date.UTC(Y, Mo - 1, Dd, 0, minuto) + 3 * 3600000;   // hora local de Petrolina (UTC−3)
-  const s = sol(utc), d = dirModelo(s.az, s.el), em = s.el > 0;
-  const hh = String(Math.floor(minuto / 60)).padStart(2, '0'), mm = String(minuto % 60).padStart(2, '0');
-  document.getElementById('hud-hora').textContent = `${hh}:${mm}`;
-  document.getElementById('hud-sol').textContent = em ? `Sol a ${fmt(s.az)}° de azimute e ${fmt(s.el)}° de altura` : 'Sol abaixo do horizonte';
-  const v = new THREE.Vector3(d[0], d[2], d[1]).normalize();
-  luz.position.copy(luz.target.position).addScaledVector(v, 60); luz.intensity = em ? 2.2 * Math.min(1, Math.sin(s.el * Math.PI / 180) * 3) : 0;
-  esfera.position.copy(luz.target.position).addScaledVector(v, 38); esfera.visible = em;
-  grupoTras.visible = chk.checked;
-  const cx = chk.checked ? PROPRIA.concat(TRAS) : PROPRIA;
-  GRUPOS.forEach(({ id, P }) => {
-    const f = em ? P.filter(p => bloqueado(p, d, cx)).length / P.length : 1;
-    document.getElementById('b' + id).style.width = (100 * f) + '%';
-    document.getElementById('p' + id).textContent = em ? fmt(100 * f) + '%' : '—';
-  });
-  precisa = true;
-}
-rng.oninput = () => { minuto = +rng.value; atualiza(); };
-selDia.onchange = chk.onchange = atualiza;
-btn.onclick = () => { tocando = !tocando; btn.textContent = tocando ? '❚❚ Pausar' : '▶ Tocar'; btn.classList.toggle('on', tocando); };
-if (!tocando) { btn.textContent = '▶ Tocar'; btn.classList.remove('on'); }
-if (q.get('hora')) { minuto = +q.get('hora'); rng.value = minuto; }
-let ult = 0;
-function loop(t) {
-  if (tocando && t - ult > (VIDEO ? 230 : 120)) { ult = t; minuto += 5; if (minuto > +rng.max) { if (VIDEO) { tocando = false; window.__fim = true; } minuto = +rng.min; } rng.value = minuto; atualiza(); }
-  ctrl.update(); if (precisa) { precisa = false; R.render(cena, cam); } requestAnimationFrame(loop);
-}
-atualiza(); requestAnimationFrame(loop);
+// ---------- simulação: abre o modelo 3D (aba Estudo solar) num quadro e já começa ----------
+document.getElementById('simBtn').onclick = () => {
+  const f = document.getElementById('simQuadro');
+  f.src = './?modelo=estudo&embed=1&simular=1'; f.hidden = false;
+  document.getElementById('simCapa').hidden = true; document.getElementById('simBtn').hidden = true;
+};
 window.__pronto = true;
 </script>
 </body>
