@@ -148,7 +148,7 @@ document.getElementById('tiles').innerHTML = tiles.map(([n, l]) => `<div class="
 document.getElementById('t-opcoes').innerHTML = '<tr><th>Opção</th><th>Grupo A, kWh/ano</th><th>Diferença</th><th>Avaliação</th></tr>' + [
   ['Manter como está (com o sobrado)', A.kwh_ano_depois, 0, 'Recomendada'],
   ['Elevar a estrutura do grupo A em 0,5 m', A.sensibilidade_altura['0.5'].kwh_ano_depois, A.sensibilidade_altura['0.5'].kwh_ano_depois - A.kwh_ano_depois, 'Ganho pequeno para o custo da obra'],
-  ['Mudar o grupo A para a laje da gourmet', A2.kwh_ano_depois, A2.kwh_ano_depois - A.kwh_ano_depois, 'Pior: sombra da sala e das platibandas'],
+  ['Mudar o grupo A para a laje da gourmet', A2.kwh_ano_depois, A2.kwh_ano_depois - A.kwh_ano_depois, 'Um pouco pior: placas planas e mais baixas, entre a sala e as platibandas'],
   ['Sem o sobrado (referência)', A.kwh_ano_antes, A.kwh_ano_antes - A.kwh_ano_depois, 'Situação antes da obra']
 ].map(r => `<tr><td>${r[0]}</td><td>${fmt(r[1])}</td><td>${r[2] > 0 ? '+' : ''}${fmt(r[2])}</td><td>${r[3]}</td></tr>`).join('');
 
